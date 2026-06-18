@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mouragro Enterprise - Gestor de Planos de Ação v19 (CLOUD)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --theme-primary: #0f6cbd;
+            --theme-dark: #004578;
+            --theme-ai: #6b21a8;
+            --theme-ai-light: #f3e8ff;
+            --accent-green: #107c41;
+            --accent-red: #a80000;
+            --accent-yellow: #b78b00;
+            --bg-color: #f3f2f1;
+            --surface-color: #ffffff;
+            --text-main: #323130;
+            --text-muted: #605e5c;
+            --border-color: #edebe9;
+            
+            --color-concluido: #dff6dd;
+            --text-concluido: #107c41;
+            --color-andamento: #fff4ce;
+            --text-andamento: #795b02;
+            --color-atrasado: #fde7e9;
+            --text-atrasado: #a80000;
+            --color-afazer: #edebe9;
+            --text-afazer: #4f4f4f;
+            
+            --color-macro-bg: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        /* Header & Toolbars */
+        .header-bar { background-color: var(--theme-dark); color: white; padding: 0 20px; height: 48px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 10; }
+        .header-title { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        
+        .action-toolbar { background: var(--surface-color); border-bottom: 1px solid var(--border-color); display: flex; padding: 8px 20px; gap: 12px; align-items: center; }
+        .btn-primary { background-color: var(--theme-primary); color: white; border: none; padding: 6px 16px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: background 0.2s; }
+        .btn-primary:hover { background-color: #0c5697; }
+        .btn-ai { background-color: var(--theme-ai); color: white; }
+        .btn-ai:hover { background-color: #581c87; }
+        .btn-secondary { background-color: white; color: var(--theme-primary); border: 1px solid var(--theme-primary); padding: 5px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+        .btn-secondary:hover { background-color: #f3f2f1; }
+
+        .header-date-control { font-size: 13px; display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 4px; }
+        .header-date-control input { background: white; border: none; padding: 2px 6px; border-radius: 3px; font-weight: 600; outline: none; }
+
+        .nav-toolbar { background: var(--surface-color); border-bottom: 1px solid var(--border-color); display: flex; padding: 0 20px; gap: 5px; height: 40px; align-items: flex-end; }
+        .tab-btn { background: none; border: none; padding: 8px 16px; font-size: 14px; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; font-weight: 600; }
+        .tab-btn.active { color: var(--theme-primary); border-bottom-color: var(--theme-primary); }
+        .tab-btn:hover:not(.active) { background: #faf9f8; }
+
+        /* Workspace */
+        .main-workspace { flex: 1; display: flex; overflow: hidden; position: relative; }
+        .view-panel { width: 100%; height: 100%; display: none; }
+        .view-panel.active { display: flex; }
+
+        /* Gantt View */
+        .table-pane { width: 55%; min-width: 650px; background: var(--surface-color); border-right: 2px solid var(--border-color); display: flex; flex-direction: column; z-index: 2; box-shadow: 2px 0 5px rgba(0,0,0,0.05); }
+        .table-scroll { overflow: auto; flex: 1; padding-bottom: 100px; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th { background: #faf9f8; border-bottom: 2px solid var(--border-color); border-right: 1px solid var(--border-color); padding: 10px 8px; text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); position: sticky; top: 0; z-index: 5; }
+        td { padding: 4px 8px; border-bottom: 1px solid var(--border-color); border-right: 1px solid var(--border-color); font-size: 12px; vertical-align: top; white-space: normal; word-wrap: break-word; }
+        
+        .row-main { background-color: var(--color-macro-bg); font-weight: 700; color: var(--theme-dark); }
+        .row-main td { border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; }
+        .row-sub { background-color: var(--surface-color); }
+        .row-sub:hover { background-color: #f0f8ff; }
+        .hidden { display: none !important; }
+
+        .toggle-btn { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px; background: #cbd5e1; margin-right: 8px; font-size: 11px; color: var(--text-main); transition: 0.2s; user-select: none; flex-shrink: 0; }
+        .toggle-btn:hover { background: #94a3b8; }
+        .indent-name { padding-left: 35px; display: flex; align-items: flex-start; gap: 5px; }
+
+        table input, table select, table textarea { width: 100%; border: 1px solid transparent; background: transparent; padding: 5px; font-size: 12px; border-radius: 4px; color: inherit; font-family: inherit; }
+        table textarea { resize: vertical; min-height: 36px; line-height: 1.3; overflow-y: hidden; }
+        table input:hover:not(:disabled), table select:hover:not(:disabled), table textarea:hover:not(:disabled) { border-color: #cbd5e1; background: #f8fafc; }
+        table input:focus:not(:disabled), table select:focus:not(:disabled), table textarea:focus:not(:disabled) { border-color: var(--theme-primary); background: white; outline: none; box-shadow: 0 0 0 2px rgba(15, 108, 189, 0.2); }
+        table input:disabled, table textarea:disabled { background-color: transparent; color: var(--text-muted); font-weight: 600; cursor: not-allowed; }
+
+        .action-cell { display: flex; gap: 4px; align-items: center; justify-content: center; height: 100%; }
+        .btn-icon { width: 26px; height: 26px; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: 0.2s; background: transparent; }
+        .btn-add { color: var(--accent-green); background: #dff6dd; }
+        .btn-add:hover { background: #c6eec2; }
+        .btn-del { color: var(--accent-red); background: #fde7e9; }
+        .btn-del:hover { background: #fad1d4; }
+
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; display: inline-block; text-align: center; width: 100%; }
+        .bg-concluido { background: var(--color-concluido); color: var(--text-concluido); }
+        .bg-andamento { background: var(--color-andamento); color: var(--text-andamento); }
+        .bg-atrasado { background: var(--color-atrasado); color: var(--text-atrasado); }
+        .bg-afazer { background: var(--color-afazer); color: var(--text-afazer); }
+
+        /* Chart Area */
+        .chart-pane { flex: 1; background: var(--surface-color); display: flex; flex-direction: column; overflow: auto; position: relative; }
+        .gantt-header-timeline { display: flex; background: #faf9f8; border-bottom: 2px solid var(--border-color); position: sticky; top: 0; z-index: 5; height: 40px; }
+        .gantt-time-cell { min-width: 30px; width: 30px; border-right: 1px solid var(--border-color); text-align: center; font-size: 10px; font-weight: 600; color: var(--text-muted); display: flex; flex-direction: column; justify-content: center; height: 100%; }
+        .gantt-body-container { position: relative; flex: 1; padding-bottom: 100px; }
+        .gantt-bg-columns { position: absolute; top: 0; left: 0; bottom: 0; right: 0; display: flex; pointer-events: none; z-index: 1; }
+        .gantt-bg-day-col { min-width: 30px; width: 30px; border-right: 1px dashed #f3f2f1; height: 100%; }
+        .gantt-bg-day-col.weekend { background-color: #fbfbfb; }
+        .gantt-bg-day-col.today { background-color: rgba(15, 108, 189, 0.05); border-left: 2px solid var(--theme-primary); border-right: none; }
+        
+        .gantt-row-visual { border-bottom: 1px solid var(--border-color); position: relative; display: block; width: 100%; box-sizing: border-box; }
+        .gantt-row-main { background-color: var(--color-macro-bg); border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; box-sizing: border-box; }
+        
+        .gantt-bar-element { position: absolute; top: 50%; transform: translateY(-50%); height: 22px; border-radius: 4px; z-index: 2; display: flex; align-items: center; justify-content: center; font-size: 11px; color: white; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.15); white-space: nowrap; transition: left 0.3s, width 0.3s; }
+        .bar-main-style { background: #475569 !important; height: 8px; border-radius: 2px; }
+        .label-collaborator { position: absolute; font-size: 11px; font-weight: 600; color: var(--text-muted); top: 50%; transform: translateY(-50%); z-index: 2; white-space: nowrap; pointer-events: none; }
+
+        /* METAS & DASHBOARD VIEWS */
+        #view-metas, #view-dashboard { background-color: #f3f4f6; padding: 25px; overflow-y: auto; flex-direction: column; gap: 25px; display: none; }
+        #view-metas.active, #view-dashboard.active { display: flex; }
+        
+        .dashboard-layout-container { max-width: 1450px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 25px; }
+        
+        /* KPIs */
+        .pbi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; }
+        .pbi-card-kpi { background: white; border-radius: 8px; padding: 18px 20px; border-left: 5px solid #8a8886; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: center; }
+        .pbi-card-kpi.card-total { border-left-color: var(--theme-primary); }
+        .pbi-card-kpi.card-concluido { border-left-color: var(--accent-green); }
+        .pbi-card-kpi.card-andamento { border-left-color: var(--accent-yellow); }
+        .pbi-card-kpi.card-atrasado { border-left-color: var(--accent-red); }
+        .pbi-card-kpi.card-afazer { border-left-color: #797775; }
+        
+        .kpi-title { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+        .kpi-value { font-size: 28px; font-weight: 700; color: var(--text-main); }
+
+        /* Alerts */
+        .dashboard-alerts-section { background: white; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 20px; }
+        .section-title { font-size: 15px; font-weight: 700; color: var(--theme-dark); margin-bottom: 15px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+        
+        .reminders-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; max-height: 200px; overflow-y: auto; }
+        .reminder-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1.4; }
+        .reminder-item.high { background: #fde7e9; color: #a80000; border-left: 4px solid var(--accent-red); }
+        .reminder-item.warning { background: #fff4ce; color: #795b02; border-left: 4px solid var(--accent-yellow); }
+        .reminder-item.empty { background: #f3f2f1; color: var(--text-muted); grid-column: span 2; justify-content: center; text-align: center; font-style: italic; font-weight: 400; }
+
+        /* Macro Controls Grid */
+        .macro-controls-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .macro-dashboard-card { background: white; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 2px 5px rgba(0,0,0,0.05); padding: 18px; display: flex; flex-direction: column; gap: 15px; transition: transform 0.2s; }
+        .macro-dashboard-card:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.08); }
+        
+        .macro-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .macro-card-name { font-size: 14px; font-weight: 700; color: var(--theme-dark); line-height: 1.3; }
+        
+        .health-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 4px 10px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .health-clean { background: #dff6dd; color: #107c41; }
+        .health-warn { background: #fff4ce; color: #795b02; }
+        .health-danger { background: #fde7e9; color: #a80000; }
+
+        .macro-card-meta { font-size: 11px; color: var(--text-muted); display: flex; gap: 15px; flex-wrap: wrap; margin-top: -5px; font-weight: 600; }
+        
+        .macro-progress-box { display: flex; flex-direction: column; gap: 5px; }
+        .progress-label-row { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--text-main); }
+        .progress-bar-bg { background: #e2e8f0; height: 10px; border-radius: 5px; width: 100%; overflow: hidden; position: relative; }
+        .progress-bar-fill { background: linear-gradient(90deg, #0f6cbd, #107c41); height: 100%; border-radius: 5px; transition: width 0.4s ease; }
+        
+        .macro-mini-chart { display: flex; align-items: center; justify-content: space-between; background: #faf9f8; padding: 10px 12px; border-radius: 6px; gap: 10px; }
+        .mini-chart-segment { flex: 1; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .segment-bar-value { font-size: 13px; font-weight: 700; color: var(--text-main); }
+        .segment-bar-label { font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+
+        /* GRAPHS VIEW (DASHBOARD TAB) */
+        .charts-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .chart-box { background: white; border-radius: 8px; border: 1px solid var(--border-color); padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow-y: auto; max-height: 600px; }
+        .chart-box.full-width { grid-column: span 2; }
+        .chart-box-title { font-size: 14px; font-weight: 700; color: var(--theme-dark); margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+
+        /* Donut SVG */
+        .donut-wrap { display: flex; align-items: center; justify-content: space-around; }
+        .donut-svg { transform: rotate(-90deg); }
+        .donut-legend { display: flex; flex-direction: column; gap: 10px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text-main); }
+        .legend-color { width: 14px; height: 14px; border-radius: 3px; }
+
+        /* HTML Bar Chart */
+        .bar-chart-html { display: flex; flex-direction: column; gap: 12px; }
+        .bar-row-html { display: flex; align-items: center; gap: 15px; }
+        .bar-label-html { width: 140px; font-size: 12px; font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+        .bar-wrapper-html { flex: 1; height: 24px; background: #f3f2f1; border-radius: 4px; overflow: hidden; }
+        .bar-fill-html { height: 100%; display: flex; align-items: center; padding-left: 10px; color: white; font-size: 11px; font-weight: 700; transition: width 0.5s; border-radius: 4px; }
+
+        /* Modals & Forms */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 100; display: none; align-items: center; justify-content: center; overflow-y: auto; padding: 20px; }
+        .modal-overlay.active { display: flex; }
+        .modal-box { background: white; border-radius: 8px; width: 450px; max-width: 100%; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; flex-direction: column; max-height: 90vh; }
+        .modal-box.large-report { width: 950px; height: 85vh; }
+        .modal-header { padding: 15px 20px; border-bottom: 1px solid var(--border-color); font-weight: 600; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; flex: 1; }
+        .modal-footer { padding: 15px 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; background: #faf9f8; border-radius: 0 0 8px 8px; }
+        
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+        .form-group input[type="text"] { padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px; }
+
+        .macro-selector-list { display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; border: 1px solid var(--border-color); padding: 10px; border-radius: 4px; background: #faf9f8; }
+        .macro-select-item { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 0; }
+        .macro-select-item input { width: 16px; height: 16px; cursor: pointer; }
+
+        /* ATA DE DIRETORIA STYLING */
+        .ata-document-paper { background: #ffffff; border: 1px solid #b3becb; box-shadow: 0 4px 10px rgba(0,0,0,0.06); padding: 40px; color: #1e293b; font-family: 'Times New Roman', serif; line-height: 1.5; border-top: 8px solid var(--theme-dark); }
+        .ata-header { text-align: center; margin-bottom: 30px; border-bottom: 2px double #64748b; padding-bottom: 15px; }
+        .ata-title { font-size: 22px; font-weight: bold; text-transform: uppercase; color: #0f172a; font-family: 'Segoe UI', sans-serif; letter-spacing: 0.5px; }
+        .ata-subtitle { font-size: 12px; color: #64748b; font-family: 'Segoe UI', sans-serif; margin-top: 5px; font-weight: 600; }
+        
+        .ata-metadata-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; font-family: 'Segoe UI', sans-serif; background: #f8fafc; padding: 12px; border-radius: 4px; margin-bottom: 25px; border: 1px solid #e2e8f0; }
+        
+        .ata-section-title { font-family: 'Segoe UI', sans-serif; font-size: 14px; font-weight: 700; text-transform: uppercase; color: var(--theme-dark); margin: 25px 0 10px 0; border-left: 4px solid var(--theme-primary); padding-left: 8px; page-break-after: avoid; }
+        .ata-paragraph { font-size: 14px; text-align: justify; margin-bottom: 12px; text-indent: 30px; }
+        
+        .ai-agents-container { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; font-family: 'Segoe UI', sans-serif; }
+        .ai-agent-block { background: #fdfaff; border: 1px solid #e9d5ff; border-left: 4px solid var(--theme-ai); padding: 15px; border-radius: 6px; page-break-inside: avoid; }
+        .ai-agent-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .ai-agent-avatar { width: 24px; height: 24px; background: var(--theme-ai); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; }
+        .ai-agent-name { font-size: 13px; font-weight: 700; color: #581c87; }
+        .ai-agent-role { font-size: 10px; color: #7c3aed; background: #f3e8ff; padding: 2px 6px; border-radius: 10px; font-weight: bold; text-transform: uppercase; }
+        .ai-agent-text { font-size: 12.5px; color: #3b0764; line-height: 1.45; font-style: italic; text-align: justify; }
+
+        /* NEW MACRO CHARTS BLOCKS inside ATA */
+        .ata-macro-block { border: 1px solid #cbd5e1; border-radius: 8px; padding: 20px; margin-bottom: 20px; background: #ffffff; page-break-inside: avoid; font-family: 'Segoe UI', sans-serif; }
+        .ata-macro-title { font-size: 15px; font-weight: bold; color: var(--theme-dark); margin-bottom: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .ata-macro-charts { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 20px; }
+        .ata-chart-col { display: flex; flex-direction: column; background: #f8fafc; padding: 15px; border-radius: 6px; border: 1px solid #e2e8f0; }
+        .ata-chart-col h5 { font-size: 11px; color: #475569; text-transform: uppercase; margin-bottom: 12px; text-align: center; letter-spacing: 0.5px; }
+        
+        .pie-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 9px; margin-top: 15px; }
+        .pie-legend-item { display: flex; align-items: center; gap: 4px; font-weight: 600; color: #334155; }
+        .pie-color { width: 8px; height: 8px; border-radius: 2px; }
+
+        .ata-chart-row { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; align-items: center; margin: 20px 0; background: #fafafa; padding: 15px; border: 1px dashed #cbd5e1; border-radius: 6px; font-family: 'Segoe UI', sans-serif; }
+
+        @media print {
+            body * { visibility: hidden; }
+            .modal-overlay.active, .modal-overlay.active * { visibility: visible; }
+            .modal-overlay.active { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: white; padding: 0; overflow: visible; }
+            .modal-box.large-report { width: 100%; height: auto; max-height: none; box-shadow: none; border: none; }
+            .modal-header, .modal-footer, .macro-selector-list, #report-setup-view { display: none !important; }
+            #report-output-view { display: block !important; }
+            .ata-document-paper { border: none; box-shadow: none; padding: 0; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-bar">
+        <div class="header-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 3h18v18H3zM9 3v18M21 9H3M21 15H3"/></svg>
+            Plano de Ação Mouragro v19 (CLOUD)
+        </div>
+        <div class="header-date-control">
+            <span>Início do Gráfico (Hoje):</span>
+            <input type="date" id="input-control-date" onchange="triggerFullUpdate()">
+        </div>
+    </div>
+
+    <div class="action-toolbar">
+        <button class="btn-primary" onclick="openMacroModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg>
+            Novo Plano de Ação (Macro)
+        </button>
+        
+        <button class="btn-primary btn-ai" onclick="openReportModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            Gerar Ata / Relatório IA para Diretoria
+        </button>
+
+        <span style="font-size: 13px; font-weight: bold; margin-left: auto; display:flex; align-items:center; gap:10px;">
+            <span id="cloud-status" style="color: #605e5c;">⏳ Conectando à Planilha...</span>
+            <span style="color: var(--border-color);">|</span>
+            <span style="color: var(--text-muted); font-weight: normal;">
+                Total de Planos: <strong id="count-macros">0</strong> | Total de Atividades: <strong id="count-total">0</strong>
+            </span>
+        </span>
+    </div>
+
+    <div class="nav-toolbar">
+        <button class="tab-btn active" id="btn-tab-gantt" onclick="switchTab('gantt')">Edição & Gráfico de Gantt</button>
+        <button class="tab-btn" id="btn-tab-metas" onclick="switchTab('metas')">Acompanhamento de Metas</button>
+        <button class="tab-btn" id="btn-tab-dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+    </div>
+
+    <div class="main-workspace">
+        
+        <!-- 1. GANTT VIEW -->
+        <div id="view-gantt" class="view-panel active">
+            <div class="table-pane">
+                <div class="table-scroll" id="table-scroll-sync">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 250px;">Ação / Sub-informações</th>
+                                <th style="width: 140px;">Responsável</th>
+                                <th style="width: 110px;">Status</th>
+                                <th style="width: 110px; text-align: center;">Situação</th>
+                                <th style="width: 100px;">Início</th>
+                                <th style="width: 100px;">Fim</th>
+                                <th style="width: 100px;">Entrega</th>
+                                <th style="width: 80px; text-align: center;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body-tasks"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="chart-pane" id="chart-pane-sync">
+                <div class="gantt-header-timeline" id="gantt-timeline-header"></div>
+                <div class="gantt-body-container" id="gantt-visual-body"></div>
+            </div>
+        </div>
+
+        <!-- 2. ACOMPANHAMENTO DE METAS -->
+        <div id="view-metas" class="view-panel">
+            <div class="dashboard-layout-container">
+                <div class="pbi-grid">
+                    <div class="pbi-card-kpi card-total"><div class="kpi-title">Total Geral (Micro)</div><div class="kpi-value" id="kpi-total-tasks">0</div></div>
+                    <div class="pbi-card-kpi card-afazer"><div class="kpi-title">A Fazer / Não Iniciadas</div><div class="kpi-value" style="color: #4f4f4f;" id="kpi-afazer-tasks">0</div></div>
+                    <div class="pbi-card-kpi card-andamento"><div class="kpi-title">Em Execução (No Prazo)</div><div class="kpi-value" style="color: var(--accent-yellow);" id="kpi-andamento-tasks">0</div></div>
+                    <div class="pbi-card-kpi card-atrasado"><div class="kpi-title">Ações em Atraso Crítico</div><div class="kpi-value" style="color: var(--accent-red);" id="kpi-atrasadas-tasks">0</div></div>
+                    <div class="pbi-card-kpi card-concluido"><div class="kpi-title">Concluídas</div><div class="kpi-value" style="color: var(--accent-green);" id="kpi-concluidas-tasks">0</div></div>
+                </div>
+
+                <div class="dashboard-alerts-section">
+                    <div class="section-title"><span>🔔</span> Central de Lembretes & Alertas Críticos</div>
+                    <div class="reminders-list" id="dashboard-reminders-container"></div>
+                </div>
+
+                <div class="section-title" style="margin-bottom: 5px;"><span>📊</span> Controle Individual por Macro Atendimento</div>
+                <div class="macro-controls-grid" id="dashboard-macro-cards-container"></div>
+            </div>
+        </div>
+
+        <!-- 3. DASHBOARD VIEW (GRAPHS) -->
+        <div id="view-dashboard" class="view-panel">
+            <div class="dashboard-layout-container">
+                <div class="charts-container">
+                    
+                    <div class="chart-box">
+                        <div class="chart-box-title">Distribuição Geral de Status</div>
+                        <div class="donut-wrap">
+                            <svg class="donut-svg" width="200" height="200" viewBox="0 0 42 42">
+                                <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#e2e8f0" stroke-width="5"></circle>
+                                <circle id="donut-afazer" cx="21" cy="21" r="15.915" fill="transparent" stroke="#797775" stroke-width="5" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                                <circle id="donut-andamento" cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--accent-yellow)" stroke-width="5" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                                <circle id="donut-atrasado" cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--accent-red)" stroke-width="5" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                                <circle id="donut-concluido" cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--accent-green)" stroke-width="5" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                                <g transform="rotate(90 21 21)">
+                                    <text x="50%" y="50%" id="donut-center-val" dy=".3em" text-anchor="middle" font-size="6" font-weight="700" fill="var(--theme-dark)">0</text>
+                                </g>
+                            </svg>
+                            <div class="donut-legend">
+                                <div class="legend-item"><div class="legend-color" style="background: var(--accent-green);"></div>Concluídas (<span id="leg-concluido">0</span>)</div>
+                                <div class="legend-item"><div class="legend-color" style="background: var(--accent-yellow);"></div>No Prazo (<span id="leg-andamento">0</span>)</div>
+                                <div class="legend-item"><div class="legend-color" style="background: var(--accent-red);"></div>Atrasadas (<span id="leg-atrasado">0</span>)</div>
+                                <div class="legend-item"><div class="legend-color" style="background: #797775;"></div>A Fazer (<span id="leg-afazer">0</span>)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-box">
+                        <div class="chart-box-title">Responsáveis (Volume de Atividades)</div>
+                        <div class="bar-chart-html" id="chart-responsaveis"></div>
+                    </div>
+
+                    <div class="chart-box full-width">
+                        <div class="chart-box-title">Alocação de Esforço por Departamento / Setor</div>
+                        <div class="bar-chart-html" id="chart-setor"></div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MAIN MACRO ADD MODAL -->
+    <div class="modal-overlay" id="modal-macro">
+        <div class="modal-box">
+            <div class="modal-header">Adicionar Novo Plano de Ação (Macro)</div>
+            <div class="modal-body">
+                <div class="form-group"><label>Nome da Macro Atividade</label><input type="text" id="macro-name" placeholder="Ex: Expansão da Frota"></div>
+                <div class="form-group"><label>Setor / Departamento</label><input type="text" id="macro-sector" placeholder="Ex: Logística Integrada"></div>
+                <div class="form-group"><label>Líder Responsável</label><input type="text" id="macro-assignee" placeholder="Ex: João Silva"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModals()">Cancelar</button>
+                <button class="btn-primary" onclick="saveMacro()">Salvar Plano</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- REPORT MODAL -->
+    <div class="modal-overlay" id="modal-report">
+        <div class="modal-box large-report">
+            <div class="modal-header">
+                <span style="display:flex; align-items:center; gap:8px; color:var(--theme-ai);">
+                    ✨ Central Inteligente de Atas e Relatórios para a Diretoria (IA)
+                </span>
+                <button class="btn-secondary" style="border:none; font-size:16px;" onclick="closeModals()">✕</button>
+            </div>
+            
+            <div class="modal-body" id="report-setup-view">
+                <p style="font-size:13px; color: var(--text-muted); line-height:1.4;">
+                    Selecione quais os <strong>Planos de Ação (Macros Atendimentos)</strong> que deseja consolidar na Ata de Reunião Executiva. Os Módulos de Análise irão processar gráficos automáticos em substituição às planilhas visando melhor leitura da diretoria.
+                </p>
+                <div class="form-group">
+                    <label>Macros Atendimentos para Incorporar no Relatório:</label>
+                    <div style="margin: 5px 0;"><button class="btn-secondary" style="padding:2px 8px; font-size:11px;" onclick="toggleAllReportMacros(true)">Marcar Todos</button> <button class="btn-secondary" style="padding:2px 8px; font-size:11px;" onclick="toggleAllReportMacros(false)">Desmarcar Todos</button></div>
+                    <div class="macro-selector-list" id="report-macro-checklist-container"></div>
+                </div>
+                <div style="text-align: center; margin-top:10px;">
+                    <button class="btn-primary btn-ai" style="padding: 10px 24px; font-size:14px; width:100%; justify-content:center;" onclick="compileExecutiveAIReport()">
+                        🚀 Executar Módulos Analíticos & Gerar Documento Oficial
+                    </button>
+                </div>
+            </div>
+
+            <div class="modal-body" id="report-output-view" style="display:none; background:#475569; padding: 25px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:15px;" class="no-print">
+                    <button class="btn-secondary" style="background:white; color:#334155; border:1px solid #cbd5e1;" onclick="backToReportSetup()">⬅ Voltar e Ajustar Seleção</button>
+                    <button class="btn-primary" style="background:#107c41;" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+                </div>
+                <div class="ata-document-paper" id="ata-paper-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // A SUA URL DA API (App da Web) FOI INSERIDA AQUI:
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzJFZBCDZq7T5hqTVBHIjFdTz7fSq5CmCATIO7mukVDQNCbnKPzN8ruweRTVMnZeevivw/exec";
+        let appTasks = [];
+
+        function getLocalTodayStr() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function autoResizeTextarea(el) {
+            el.style.height = 'auto';
+            el.style.height = el.scrollHeight + 'px';
+            const tr = el.closest('tr');
+            if (tr) {
+                const index = tr.id.split('-')[1];
+                const ganttRow = document.getElementById(`gantt-row-${index}`);
+                if (ganttRow) ganttRow.style.height = tr.offsetHeight + 'px';
+            }
+        }
+
+        window.onload = function() {
+            document.getElementById('input-control-date').value = getLocalTodayStr();
+            loadFromCloud();
+        };
+
+        async function loadFromCloud() {
+            document.getElementById('cloud-status').innerHTML = "⏳ Baixando dados da Planilha...";
+            try {
+                const response = await fetch(SCRIPT_URL);
+                const rawData = await response.json();
+                
+                appTasks = rawData.map(row => ({
+                    id: String(row.id || row.ID || ""),
+                    name: row.name || row.Nome || row['AÇÃO '] || "",
+                    sector: row.sector || row.Setor || row.SETOR || "",
+                    assignee: row.assignee || row.Responsável || row['RESPONSÁVEL'] || "",
+                    status: row.status || row.Status || row.ACOMPANHAMENTO || "A FAZER",
+                    start: row.start || row.Início || "",
+                    end: row.end || row.Fim || "",
+                    real: row.real || row.Real || "",
+                    isMain: (row.isMain === true || row.isMain === "Sim" || row.IsMain === "Sim" || row.IsMain === true),
+                    collapsed: false
+                }));
+
+                if(appTasks.length === 0) {
+                     appTasks = [{
+                        id: "1", name: "Primeiro Plano Exemplo", sector: "Geral",
+                        assignee: "Diretoria", start: "", end: "", real: "", status: "EM ANDAMENTO",
+                        isMain: true, collapsed: false
+                     }];
+                }
+
+                initApp();
+                document.getElementById('cloud-status').innerHTML = "✅ Sincronizado";
+                document.getElementById('cloud-status').style.color = "var(--accent-green)";
+            } catch(e) {
+                console.error("Erro ao puxar dados:", e);
+                document.getElementById('cloud-status').innerHTML = "⚠️ Erro de Conexão";
+                document.getElementById('cloud-status').style.color = "var(--accent-red)";
+                alert("Não foi possível carregar os dados do Google Sheets. Verifique o link e se a planilha foi publicada como 'Qualquer pessoa'.");
+            }
+        }
+
+        let saveTimeout;
+        function debounceSave() {
+            const statusEl = document.getElementById('cloud-status');
+            statusEl.innerHTML = "⏳ Salvando...";
+            statusEl.style.color = "var(--accent-yellow)";
+            
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                saveToCloud();
+            }, 1500); 
+        }
+
+        function saveToCloud() {
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(appTasks)
+            }).then(() => {
+                const statusEl = document.getElementById('cloud-status');
+                statusEl.innerHTML = "✅ Sincronizado";
+                statusEl.style.color = "var(--accent-green)";
+            }).catch(e => {
+                const statusEl = document.getElementById('cloud-status');
+                statusEl.innerHTML = "⚠️ Erro ao Salvar";
+                statusEl.style.color = "var(--accent-red)";
+                console.error(e);
+            });
+        }
+
+        function initApp() {
+            updateCounters();
+            renderTableGrid();
+            setTimeout(() => { recalculateAll(); }, 10);
+            setupScrollSync();
+        }
+
+        function triggerFullUpdate() {
+            recalculateAll();
+        }
+
+        function switchTab(view) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('btn-tab-' + view).classList.add('active');
+            document.getElementById('view-' + view).classList.add('active');
+            
+            if(view === 'metas') renderMetasView();
+            if(view === 'dashboard') renderChartsDashboard();
+        }
+
+        function setupScrollSync() {
+            const ts = document.getElementById('table-scroll-sync');
+            const cs = document.getElementById('chart-pane-sync');
+            ts.onscroll = () => cs.scrollTop = ts.scrollTop;
+            cs.onscroll = () => ts.scrollTop = cs.scrollTop;
+        }
+
+        function updateCounters() {
+            const macros = appTasks.filter(t => t.isMain).length;
+            const micros = appTasks.filter(t => !t.isMain).length;
+            document.getElementById('count-macros').innerText = macros;
+            document.getElementById('count-total').innerText = micros;
+        }
+
+        function toggleMacro(macroId) {
+            const mIndex = appTasks.findIndex(t => t.id === macroId && t.isMain);
+            if(mIndex > -1) {
+                appTasks[mIndex].collapsed = !appTasks[mIndex].collapsed;
+                renderTableGrid();
+                setTimeout(() => recalculateAll(), 10);
+            }
+        }
+
+        function deleteTask(taskId, isMain) {
+            if (isMain) {
+                if (confirm('ATENÇÃO: Deseja excluir este Plano de Ação inteiro e TODAS as suas sub-atividades?')) {
+                    appTasks = appTasks.filter(t => t.id !== taskId && !t.id.startsWith(taskId + '.'));
+                }
+            } else {
+                if (confirm('Deseja excluir esta atividade?')) {
+                    appTasks = appTasks.filter(t => t.id !== taskId);
+                }
+            }
+            updateCounters();
+            renderTableGrid();
+            setTimeout(() => recalculateAll(), 10);
+            debounceSave();
+        }
+
+        function addMicroTaskRow(parentId) {
+            const subs = appTasks.filter(t => !t.isMain && t.id.startsWith(parentId + "."));
+            const nextSub = subs.length > 0 ? Math.max(...subs.map(s => parseInt(s.id.split('.')[1]))) + 1 : 1;
+            
+            const parentMacro = appTasks.find(t => t.id === parentId && t.isMain);
+            const parentSector = parentMacro ? parentMacro.sector : '';
+
+            const newTask = {
+                id: `${parentId}.${nextSub}`,
+                name: 'Nova Atividade', sector: parentSector, assignee: '',
+                start: '', end: '', real: '', status: 'A FAZER', isMain: false
+            };
+
+            const lastSubIndex = appTasks.map(t => t.id).lastIndexOf(subs.length > 0 ? subs[subs.length-1].id : parentId);
+            appTasks.splice(lastSubIndex + 1, 0, newTask);
+            
+            if(parentMacro) parentMacro.collapsed = false;
+
+            updateCounters();
+            renderTableGrid();
+            setTimeout(() => recalculateAll(), 10);
+            debounceSave();
+        }
+
+        function renderTableGrid() {
+            const tbody = document.getElementById('table-body-tasks');
+            tbody.innerHTML = '';
+
+            appTasks.forEach((task, index) => {
+                const tr = document.createElement('tr');
+                tr.id = `row-${index}`;
+                
+                if(task.isMain) {
+                    const isCollapsed = task.collapsed !== false;
+                    tr.className = 'row-main';
+                    tr.innerHTML = `
+                        <td>
+                            <div style="display:flex; align-items:flex-start;">
+                                <span class="toggle-btn" style="margin-top:2px;" onclick="toggleMacro('${task.id}')">${isCollapsed ? '▶' : '▼'}</span>
+                                <textarea oninput="autoResizeTextarea(this)" onchange="updateTaskField(${index}, 'name', this.value)" style="font-weight: 700; font-size: 13px; color: var(--theme-dark);">${task.name}</textarea>
+                            </div>
+                        </td>
+                        <td><textarea oninput="autoResizeTextarea(this)" onchange="updateTaskField(${index}, 'assignee', this.value)" placeholder="Líder Macro">${task.assignee || ''}</textarea></td>
+                        <td>
+                            <select onchange="updateTaskField(${index}, 'status', this.value)" style="font-weight: bold;">
+                                <option value="A FAZER" ${task.status === 'A FAZER' ? 'selected' : ''}>A FAZER</option>
+                                <option value="EM ANDAMENTO" ${task.status === 'EM ANDAMENTO' ? 'selected' : ''}>EM ANDAMENTO</option>
+                                <option value="CONCLUÍDO" ${task.status === 'CONCLUÍDO' ? 'selected' : ''}>CONCLUÍDO</option>
+                            </select>
+                        </td>
+                        <td style="text-align: center; vertical-align: middle;" id="situacao-cell-${index}"></td>
+                        <td><input type="date" id="macro-start-${index}" value="${task.start || ''}" disabled></td>
+                        <td><input type="date" id="macro-end-${index}" value="${task.end || ''}" disabled></td>
+                        <td><input type="date" value="${task.real || ''}" onchange="updateTaskField(${index}, 'real', this.value)"></td>
+                        <td>
+                            <div class="action-cell">
+                                <button class="btn-icon btn-add" onclick="addMicroTaskRow('${task.id}')" title="Adicionar Atividade">➕</button>
+                                <button class="btn-icon btn-del" onclick="deleteTask('${task.id}', true)" title="Excluir Plano">🗑️</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                } else {
+                    const parentId = task.id.split('.')[0];
+                    const parent = appTasks.find(t => t.id === parentId && t.isMain);
+                    const isCollapsed = parent && parent.collapsed !== false;
+                    tr.className = 'row-sub' + (isCollapsed ? ' hidden' : '');
+
+                    tr.innerHTML = `
+                        <td class="indent-name">
+                            <span style="font-size: 10px; color: #999; min-width: 25px; margin-top:8px;">${task.id}</span>
+                            <textarea oninput="autoResizeTextarea(this)" onchange="updateTaskField(${index}, 'name', this.value)" style="font-weight: 600;">${task.name}</textarea>
+                        </td>
+                        <td><textarea oninput="autoResizeTextarea(this)" onchange="updateTaskField(${index}, 'assignee', this.value)" placeholder="Responsável">${task.assignee || ''}</textarea></td>
+                        <td>
+                            <select onchange="updateTaskField(${index}, 'status', this.value)">
+                                <option value="A FAZER" ${task.status === 'A FAZER' ? 'selected' : ''}>A FAZER</option>
+                                <option value="EM ANDAMENTO" ${task.status === 'EM ANDAMENTO' ? 'selected' : ''}>EM ANDAMENTO</option>
+                                <option value="CONCLUÍDO" ${task.status === 'CONCLUÍDO' ? 'selected' : ''}>CONCLUÍDO</option>
+                            </select>
+                        </td>
+                        <td style="text-align: center; vertical-align: middle;" id="situacao-cell-${index}"></td>
+                        <td><input type="date" value="${task.start || ''}" onchange="updateTaskField(${index}, 'start', this.value)"></td>
+                        <td><input type="date" value="${task.end || ''}" onchange="updateTaskField(${index}, 'end', this.value)"></td>
+                        <td><input type="date" value="${task.real || ''}" onchange="updateTaskField(${index}, 'real', this.value)"></td>
+                        <td>
+                            <div class="action-cell">
+                                <button class="btn-icon btn-del" onclick="deleteTask('${task.id}', false)" title="Excluir Linha">🗑️</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+            });
+            document.querySelectorAll('textarea').forEach(t => autoResizeTextarea(t));
+        }
+
+        function renderTimelineHeader() {
+            const header = document.getElementById('gantt-timeline-header');
+            header.innerHTML = '';
+            let tempDate = new Date(timelineStart);
+            while(tempDate <= timelineEnd) {
+                const dayCell = document.createElement('div');
+                dayCell.className = 'gantt-time-cell';
+                const dayNum = tempDate.getDate();
+                const monthStr = tempDate.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+                dayCell.innerHTML = `<span style="font-size:9px; opacity:0.7;">${monthStr}</span><span style="font-size:12px;">${dayNum}</span>`;
+                header.appendChild(dayCell);
+                tempDate.setDate(tempDate.getDate() + 1);
+            }
+        }
+
+        function updateTaskField(index, field, value) {
+            appTasks[index][field] = value;
+            recalculateAll(); 
+            debounceSave();
+        }
+
+        function recalculateAll() {
+            const controlDateStr = document.getElementById('input-control-date').value;
+            const today = new Date(controlDateStr + 'T00:00:00');
+
+            timelineStart = new Date(today);
+            timelineEnd = new Date(today);
+            timelineEnd.setMonth(timelineEnd.getMonth() + 4); 
+
+            // Macros datas dinâmicas
+            appTasks.forEach((task) => {
+                if(task.isMain) {
+                    let children = appTasks.filter(t => !t.isMain && t.id.startsWith(task.id + "."));
+                    let validStarts = children.map(c => c.start).filter(s => s);
+                    let validEnds = children.map(c => c.end).filter(e => e);
+
+                    if (validStarts.length > 0) task.start = validStarts.sort()[0];
+                    else task.start = '';
+                    
+                    if (validEnds.length > 0) task.end = validEnds.sort().reverse()[0];
+                    else task.end = '';
+                }
+            });
+
+            appTasks.forEach((task, index) => {
+                const cell = document.getElementById(`situacao-cell-${index}`);
+                
+                if(task.isMain) {
+                    const stInput = document.getElementById(`macro-start-${index}`);
+                    const edInput = document.getElementById(`macro-end-${index}`);
+                    if(stInput) stInput.value = task.start;
+                    if(edInput) edInput.value = task.end;
+                }
+
+                if(!cell) return;
+
+                let situacao = "A Fazer";
+                let badgeClass = "bg-afazer";
+
+                if (task.status === "CONCLUÍDO") {
+                    if (task.real && task.end && new Date(task.real + 'T00:00:00') > new Date(task.end + 'T00:00:00')) {
+                        situacao = "Concl. c/ Atraso"; badgeClass = "bg-atrasado";
+                    } else {
+                        situacao = "Concluído"; badgeClass = "bg-concluido";
+                    }
+                } else {
+                    if (task.end && new Date(task.end + 'T00:00:00') < today) {
+                        situacao = "ATRASADO"; badgeClass = "bg-atrasado";
+                    } else if (task.status === "EM ANDAMENTO") {
+                        situacao = "No Prazo"; badgeClass = "bg-andamento";
+                    } else {
+                        situacao = "A Iniciar"; badgeClass = "bg-afazer";
+                    }
+                }
+
+                cell.innerHTML = `<span class="badge ${badgeClass}">${situacao}</span>`;
+                task.calculatedSituation = situacao;
+            });
+
+            renderTimelineHeader();
+            renderGanttBars(today);
+            
+            if(document.getElementById('btn-tab-metas').classList.contains('active')) renderMetasView();
+            if(document.getElementById('btn-tab-dashboard').classList.contains('active')) renderChartsDashboard();
+        }
+
+        function renderGanttBars(today) {
+            const bodyContainer = document.getElementById('gantt-visual-body');
+            bodyContainer.innerHTML = '';
+            
+            const bgGrid = document.createElement('div');
+            bgGrid.className = 'gantt-bg-columns';
+            let tDate = new Date(timelineStart);
+            let bgHtml = '';
+            while(tDate <= timelineEnd) {
+                const isWeekend = (tDate.getDay() === 0 || tDate.getDay() === 6) ? 'weekend' : '';
+                const isToday = (tDate.getTime() === today.getTime()) ? 'today' : '';
+                bgHtml += `<div class="gantt-bg-day-col ${isWeekend} ${isToday}"></div>`;
+                tDate.setDate(tDate.getDate() + 1);
+            }
+            bgGrid.innerHTML = bgHtml;
+            bodyContainer.appendChild(bgGrid);
+
+            appTasks.forEach((task, index) => {
+                if(!task.isMain) {
+                    const parentId = task.id.split('.')[0];
+                    const parent = appTasks.find(t => t.id === parentId && t.isMain);
+                    if(parent && parent.collapsed !== false) return;
+                }
+
+                const trElement = document.getElementById(`row-${index}`);
+                const rowHeight = trElement ? trElement.offsetHeight : 42;
+
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'gantt-row-visual';
+                if(task.isMain) rowDiv.classList.add('gantt-row-main');
+                rowDiv.id = `gantt-row-${index}`;
+                rowDiv.style.height = rowHeight + 'px';
+
+                if(task.start && task.end) {
+                    const dStart = new Date(task.start + 'T00:00:00');
+                    const dEnd = new Date(task.end + 'T00:00:00');
+
+                    if(dEnd >= timelineStart && dStart <= timelineEnd) {
+                        let leftPx = 0;
+                        if (dStart > timelineStart) {
+                            leftPx = Math.round((dStart - timelineStart) / (1000 * 60 * 60 * 24)) * pxPerDay;
+                        }
+                        
+                        let durationDays;
+                        if (dStart < timelineStart) {
+                            durationDays = Math.round((dEnd - timelineStart) / (1000 * 60 * 60 * 24)) + 1;
+                        } else {
+                            durationDays = Math.round((dEnd - dStart) / (1000 * 60 * 60 * 24)) + 1;
+                        }
+
+                        const widthPx = Math.max(12, durationDays * pxPerDay);
+
+                        if (task.isMain) {
+                            rowDiv.innerHTML = `<div class="gantt-bar-element bar-main-style" style="left: ${leftPx}px; width: ${widthPx}px;"></div>`;
+                        } else {
+                            let barColor = "var(--theme-primary)";
+                            if(task.calculatedSituation === "Concluído") barColor = "var(--accent-green)";
+                            else if(task.calculatedSituation === "Concl. c/ Atraso") barColor = "#7c2d12";
+                            else if(task.calculatedSituation === "ATRASADO") barColor = "var(--accent-red)";
+                            else if(task.calculatedSituation === "No Prazo") barColor = "var(--accent-yellow)";
+                            else barColor = "#94a3b8";
+
+                            rowDiv.innerHTML = `
+                                <div class="gantt-bar-element" style="left: ${leftPx}px; width: ${widthPx}px; background-color: ${barColor};">
+                                    <span>${durationDays}d</span>
+                                </div>
+                                <div class="label-collaborator" style="left: ${leftPx + widthPx + 8}px;">${task.assignee || ''}</div>
+                            `;
+                        }
+                    }
+                }
+                bodyContainer.appendChild(rowDiv);
+            });
+        }
+
+        /* METAS VIEW (MACRO CARDS & REMINDERS) */
+        function renderMetasView() {
+            const controlDateStr = document.getElementById('input-control-date').value;
+            const today = new Date(controlDateStr + 'T00:00:00');
+
+            let subTasks = appTasks.filter(t => !t.isMain);
+            let macroTasks = appTasks.filter(t => t.isMain);
+
+            document.getElementById('kpi-total-tasks').innerText = subTasks.length;
+            document.getElementById('kpi-afazer-tasks').innerText = subTasks.filter(t => t.calculatedSituation === "A Iniciar" || t.calculatedSituation === "A Fazer").length;
+            document.getElementById('kpi-andamento-tasks').innerText = subTasks.filter(t => t.calculatedSituation === "No Prazo").length;
+            document.getElementById('kpi-atrasadas-tasks').innerText = subTasks.filter(t => t.calculatedSituation === "ATRASADO").length;
+            document.getElementById('kpi-concluidas-tasks').innerText = subTasks.filter(t => t.calculatedSituation && t.calculatedSituation.includes("Concluído")).length;
+
+            const remindersContainer = document.getElementById('dashboard-reminders-container');
+            remindersContainer.innerHTML = '';
+            let remindersHtml = '';
+
+            macroTasks.forEach(m => {
+                let mSubs = subTasks.filter(t => t.id.startsWith(m.id + "."));
+                let lateCount = mSubs.filter(t => t.calculatedSituation === "ATRASADO").length;
+                let nearDeadlineCount = 0;
+
+                mSubs.forEach(s => {
+                    if (s.end && s.calculatedSituation !== "Concluído" && s.calculatedSituation !== "Concl. c/ Atraso") {
+                        let dEnd = new Date(s.end + 'T00:00:00');
+                        let diffTime = dEnd - today;
+                        let diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                        if (diffDays >= 0 && diffDays <= 4) nearDeadlineCount++;
+                    }
+                });
+
+                if (lateCount > 0) {
+                    remindersHtml += `<div class="reminder-item high"><span>🚨</span><div><strong>Atenção Imediata:</strong> O Plano "${m.name}" possui ${lateCount} atividade(s) em ATRASO Crítico!</div></div>`;
+                }
+                if (nearDeadlineCount > 0) {
+                    remindersHtml += `<div class="reminder-item warning"><span>📅</span><div><strong>Prazo Próximo:</strong> ${nearDeadlineCount} atividade(s) do Plano "${m.name}" vencem nos próximos 4 dias.</div></div>`;
+                }
+            });
+
+            if (remindersHtml === '') remindersHtml = `<div class="reminder-item empty">Nenhum alerta crítico ou vencimento próximo detectado. Excelente gestão! ✨</div>`;
+            remindersContainer.innerHTML = remindersHtml;
+
+            const cardsContainer = document.getElementById('dashboard-macro-cards-container');
+            cardsContainer.innerHTML = '';
+
+            macroTasks.forEach(m => {
+                let mSubs = subTasks.filter(t => t.id.startsWith(m.id + "."));
+                let total = mSubs.length;
+                let concluidas = mSubs.filter(t => t.calculatedSituation && t.calculatedSituation.includes("Concluído")).length;
+                let noPrazo = mSubs.filter(t => t.calculatedSituation === "No Prazo").length;
+                let atrasadas = mSubs.filter(t => t.calculatedSituation === "ATRASADO").length;
+                let afazer = mSubs.filter(t => t.calculatedSituation === "A Iniciar" || mSubs.filter(t => t.calculatedSituation === "A Fazer").length);
+
+                let pct = total > 0 ? Math.round((concluidas / total) * 100) : 0;
+                let healthText = "Saudável"; let healthClass = "health-clean";
+                if (atrasadas > 0) { healthText = "Crítico"; healthClass = "health-danger"; } 
+                else if (noPrazo > 0) { healthText = "Em Atenção"; healthClass = "health-warn"; }
+
+                const card = document.createElement('div');
+                card.className = 'macro-dashboard-card';
+                card.innerHTML = `
+                    <div class="macro-card-header">
+                        <div class="macro-card-name" title="${m.name}">${m.name}</div>
+                        <span class="health-badge ${healthClass}">${healthText}</span>
+                    </div>
+                    <div class="macro-card-meta">
+                        <span>👤 Líder: <strong>${m.assignee || 'Não Definido'}</strong></span>
+                        <span>📋 Total: <strong>${total} ações</strong></span>
+                    </div>
+                    <div class="macro-progress-box">
+                        <div class="progress-label-row"><span>Progresso de Conclusão</span><span>${pct}%</span></div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: ${pct}%;"></div></div>
+                    </div>
+                    <div class="macro-mini-chart">
+                        <div class="mini-chart-segment"><span class="segment-bar-value" style="color: #4f4f4f;">${total - concluidas - noPrazo - atrasadas}</span><span class="segment-bar-label">A Fazer</span></div>
+                        <div class="mini-chart-segment"><span class="segment-bar-value" style="color: var(--accent-yellow);">${noPrazo}</span><span class="segment-bar-label">No Prazo</span></div>
+                        <div class="mini-chart-segment"><span class="segment-bar-value" style="color: var(--accent-red);">${atrasadas}</span><span class="segment-bar-label">Atrasadas</span></div>
+                        <div class="mini-chart-segment"><span class="segment-bar-value" style="color: var(--accent-green);">${concluidas}</span><span class="segment-bar-label">Concluídas</span></div>
+                    </div>
+                `;
+                cardsContainer.appendChild(card);
+            });
+        }
+
+        /* DASHBOARD CHARTS VIEW */
+        function renderChartsDashboard() {
+            let subTasks = appTasks.filter(t => !t.isMain);
+            let total = subTasks.length;
+
+            let concluidas = subTasks.filter(t => t.calculatedSituation && t.calculatedSituation.includes("Concluído")).length;
+            let noPrazo = subTasks.filter(t => t.calculatedSituation === "No Prazo").length;
+            let atrasadas = subTasks.filter(t => t.calculatedSituation === "ATRASADO").length;
+            let afazer = total - concluidas - noPrazo - atrasadas;
+
+            document.getElementById('donut-center-val').innerText = total;
+            document.getElementById('leg-concluido').innerText = concluidas;
+            document.getElementById('leg-andamento').innerText = noPrazo;
+            document.getElementById('leg-atrasado').innerText = atrasadas;
+            document.getElementById('leg-afazer').innerText = afazer;
+
+            let offset = 0; const circ = 100;
+            function setDonutSegment(id, value) {
+                let pct = total > 0 ? (value / total) * 100 : 0;
+                let circle = document.getElementById(id);
+                circle.setAttribute('stroke-dasharray', `${pct} ${circ - pct}`);
+                circle.setAttribute('stroke-dashoffset', -offset);
+                offset += pct;
+            }
+            setDonutSegment('donut-afazer', afazer);
+            setDonutSegment('donut-andamento', noPrazo);
+            setDonutSegment('donut-atrasado', atrasadas);
+            setDonutSegment('donut-concluido', concluidas);
+
+            // Responsaveis
+            let respCounts = {};
+            subTasks.forEach(t => {
+                if(t.assignee) {
+                    t.assignee.split(/[\/,;-]+/).forEach(n => {
+                        let cName = n.trim(); if(cName) respCounts[cName] = (respCounts[cName] || 0) + 1;
+                    });
+                }
+            });
+            let sortedResps = Object.entries(respCounts).sort((a,b) => b[1] - a[1]);
+            let maxResp = sortedResps.length > 0 ? sortedResps[0][1] : 1;
+            let respHtml = '';
+            sortedResps.forEach(r => {
+                let pct = (r[1] / maxResp) * 100;
+                respHtml += `<div class="bar-row-html"><div class="bar-label-html" title="${r[0]}">${r[0]}</div><div class="bar-wrapper-html"><div class="bar-fill-html" style="width: ${pct}%; background-color: var(--theme-primary);">${r[1]} Ações</div></div></div>`;
+            });
+            document.getElementById('chart-responsaveis').innerHTML = respHtml || '<p>Sem dados</p>';
+
+            // Setores
+            let sectorCounts = {};
+            subTasks.forEach(t => {
+                let s = t.sector ? t.sector.trim() : 'Não Definido';
+                if(s) sectorCounts[s] = (sectorCounts[s] || 0) + 1;
+            });
+            let sortedSectors = Object.entries(sectorCounts).sort((a,b) => b[1] - a[1]);
+            let maxSector = sortedSectors.length > 0 ? sortedSectors[0][1] : 1;
+            let secHtml = '';
+            sortedSectors.forEach(s => {
+                let pct = (s[1] / maxSector) * 100;
+                secHtml += `<div class="bar-row-html"><div class="bar-label-html" title="${s[0]}">${s[0]}</div><div class="bar-wrapper-html"><div class="bar-fill-html" style="width: ${pct}%; background-color: var(--accent-green);">${s[1]} Ações</div></div></div>`;
+            });
+            document.getElementById('chart-setor').innerHTML = secHtml || '<p>Sem dados</p>';
+        }
+
+        function openMacroModal() {
+            document.getElementById('macro-name').value = '';
+            document.getElementById('macro-sector').value = '';
+            document.getElementById('macro-assignee').value = '';
+            document.getElementById('modal-macro').classList.add('active');
+        }
+
+        function closeModals() {
+            document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+        }
+
+        function saveMacro() {
+            const name = document.getElementById('macro-name').value;
+            const sector = document.getElementById('macro-sector').value;
+            const assignee = document.getElementById('macro-assignee').value;
+            if(!name) return alert('Preencha o nome do Plano!');
+            
+            const macros = appTasks.filter(t => t.isMain);
+            const nextId = macros.length > 0 ? Math.max(...macros.map(m => parseInt(m.id))) + 1 : 1;
+            
+            appTasks.push({
+                id: nextId.toString(), name: name, sector: sector, assignee: assignee, 
+                start: '', end: '', real: '', status: 'A FAZER', isMain: true, collapsed: false
+            });
+            closeModals(); updateCounters(); renderTableGrid(); setTimeout(() => recalculateAll(), 10);
+            debounceSave();
+        }
+
+        /* =========================================================================
+           REPORT & MULTI-AGENT IA LOGIC (V19 - CORRECT URL)
+           ========================================================================= */
+        function openReportModal() {
+            document.getElementById('report-setup-view').style.display = 'block';
+            document.getElementById('report-output-view').style.display = 'none';
+            
+            const container = document.getElementById('report-macro-checklist-container');
+            container.innerHTML = '';
+            
+            const macros = appTasks.filter(t => t.isMain);
+            if(macros.length === 0) {
+                container.innerHTML = '<p style="font-size:12px; color:red;">Nenhum Plano de Ação cadastrado para seleção.</p>';
+                document.getElementById('modal-report').classList.add('active');
+                return;
+            }
+
+            macros.forEach(m => {
+                const div = document.createElement('label');
+                div.className = 'macro-select-item';
+                div.innerHTML = `
+                    <input type="checkbox" class="report-macro-checkbox" value="${m.id}" checked>
+                    <span><strong>[${m.id}]</strong> ${m.name} <span style="font-size:11px; font-weight:normal; color:#666;">(${m.assignee || 'Sem Líder'})</span></span>
+                `;
+                container.appendChild(div);
+            });
+
+            document.getElementById('modal-report').classList.add('active');
+        }
+
+        function toggleAllReportMacros(checked) {
+            document.querySelectorAll('.report-macro-checkbox').forEach(cb => cb.checked = checked);
+        }
+
+        function backToReportSetup() {
+            document.getElementById('report-setup-view').style.display = 'block';
+            document.getElementById('report-output-view').style.display = 'none';
+        }
+
+        function compileExecutiveAIReport() {
+            const checkboxes = document.querySelectorAll('.report-macro-checkbox');
+            let selectedIds = [];
+            checkboxes.forEach(cb => { if(cb.checked) selectedIds.push(cb.value); });
+
+            if(selectedIds.length === 0) {
+                return alert('Por favor, selecione pelo menos uma Macro Atividade para gerar o relatório.');
+            }
+
+            const subTasks = appTasks.filter(t => !t.isMain);
+            const macroTasks = appTasks.filter(t => t.isMain && selectedIds.includes(t.id));
+
+            let totalMicros = 0;
+            let concluidas = 0;
+            let noPrazo = 0;
+            let atrasadas = 0;
+            let afazer = 0;
+
+            let bottleneckSectors = {};
+            let helpfulSectors = {};
+            
+            let macroChartsHtml = "";
+
+            macroTasks.forEach(m => {
+                let mSubs = subTasks.filter(t => t.id.startsWith(m.id + "."));
+                let mTotal = mSubs.length;
+                totalMicros += mTotal;
+                
+                if (mTotal === 0) return;
+
+                let mConcluidas = 0;
+                let mNoPrazo = 0;
+                let mAtrasadas = 0;
+                let mAfazer = 0;
+                let respCounts = {};
+
+                let validEnds = [];
+
+                mSubs.forEach(s => {
+                    if (s.calculatedSituation === "Concluído" || s.calculatedSituation === "Concl. c/ Atraso") {
+                        mConcluidas++; concluidas++;
+                        let sec = s.sector ? s.sector.trim() : "Geral";
+                        helpfulSectors[sec] = (helpfulSectors[sec] || 0) + 1;
+                    }
+                    else if (s.calculatedSituation === "No Prazo") {
+                        mNoPrazo++; noPrazo++;
+                        let sec = s.sector ? s.sector.trim() : "Geral";
+                        helpfulSectors[sec] = (helpfulSectors[sec] || 0) + 1;
+                    }
+                    else if (s.calculatedSituation === "ATRASADO") {
+                        mAtrasadas++; atrasadas++;
+                        let sec = s.sector ? s.sector.trim() : "Geral";
+                        bottleneckSectors[sec] = (bottleneckSectors[sec] || 0) + 1;
+                    }
+                    else {
+                        mAfazer++; afazer++;
+                    }
+
+                    if(s.assignee) {
+                        s.assignee.split(/[\/,;-]+/).forEach(n => {
+                            let cName = n.trim(); if(cName) respCounts[cName] = (respCounts[cName] || 0) + 1;
+                        });
+                    }
+
+                    if(s.end) validEnds.push(s.end);
+                });
+
+                // 1. Build PIE CHART HTML
+                let p1 = (mConcluidas / mTotal) * 100;
+                let p2 = p1 + ((mNoPrazo / mTotal) * 100);
+                let p3 = p2 + ((mAtrasadas / mTotal) * 100);
+
+                let pieGradient = `conic-gradient(var(--accent-green) 0% ${p1}%, var(--accent-yellow) ${p1}% ${p2}%, var(--accent-red) ${p2}% ${p3}%, #94a3b8 ${p3}% 100%)`;
+                
+                // 2. Build BAR CHART HTML (Responsáveis)
+                let sortedResps = Object.entries(respCounts).sort((a,b) => b[1] - a[1]).slice(0, 5);
+                let maxResp = sortedResps.length > 0 ? sortedResps[0][1] : 1;
+                let barsHtml = sortedResps.map(r => {
+                    let pct = (r[1] / maxResp) * 100;
+                    return `
+                        <div style="margin-bottom:8px;">
+                            <div style="display:flex; justify-content:space-between; font-size:10px; margin-bottom:2px; color:#334155; font-weight:600;">
+                                <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:85%;">${r[0]}</span>
+                                <span>${r[1]}</span>
+                            </div>
+                            <div style="width:100%; height:6px; background:#e2e8f0; border-radius:3px;">
+                                <div style="width:${pct}%; height:100%; background:var(--theme-primary); border-radius:3px;"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                if(!barsHtml) barsHtml = "<div style='font-size:10px; color:#999;'>Sem dados</div>";
+
+                // 3. Build LINE CHART SVG (Timeline de Entregas)
+                let lineChartSvg = "";
+                validEnds.sort();
+                if(validEnds.length > 1) {
+                    let pts = [];
+                    let tE = validEnds.length;
+                    pts.push("0,60"); 
+                    validEnds.forEach((dt, i) => {
+                        let x = ((i+1) / tE) * 100;
+                        let y = 60 - (((i+1) / tE) * 60);
+                        pts.push(`${x},${y}`);
+                    });
+                    let circles = pts.map(p => `<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="2" fill="var(--theme-dark)"/>`).join('');
+                    
+                    lineChartSvg = `
+                        <div style="position:relative; width:100%; height:80px; margin-top:5px;">
+                            <svg viewBox="-3 -3 106 66" width="100%" height="60" preserveAspectRatio="none">
+                                <polyline points="${pts.join(' ')}" fill="none" stroke="var(--theme-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                ${circles}
+                            </svg>
+                            <div style="display:flex; justify-content:space-between; font-size:9px; color:#64748b; font-weight:bold; margin-top:4px;">
+                                <span>${validEnds[0].split('-').reverse().join('/')}</span>
+                                <span>${validEnds[validEnds.length-1].split('-').reverse().join('/')}</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    lineChartSvg = "<div style='font-size:10px; color:#999; margin-top:20px; text-align:center;'>Dados insuficientes para linha do tempo</div>";
+                }
+
+                macroChartsHtml += `
+                    <div class="ata-macro-block">
+                        <div class="ata-macro-title">Macro Plano: ${m.name} <span style="font-size:11px; font-weight:normal; color:#64748b;">(Total: ${mTotal} ações)</span></div>
+                        <div class="ata-macro-charts">
+                            <div class="ata-chart-col">
+                                <h5>Distribuição de Status</h5>
+                                <div style="display:flex; flex-direction:column; align-items:center;">
+                                    <div style="width: 80px; height: 80px; border-radius: 50%; background: ${pieGradient};"></div>
+                                    <div class="pie-legend">
+                                        <div class="pie-legend-item"><div class="pie-color" style="background:var(--accent-green);"></div>Conc (${mConcluidas})</div>
+                                        <div class="pie-legend-item"><div class="pie-color" style="background:var(--accent-yellow);"></div>Prazo (${mNoPrazo})</div>
+                                        <div class="pie-legend-item"><div class="pie-color" style="background:var(--accent-red);"></div>Atraso (${mAtrasadas})</div>
+                                        <div class="pie-legend-item"><div class="pie-color" style="background:#94a3b8;"></div>A Fazer (${mAfazer})</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="ata-chart-col">
+                                <h5>Volume por Responsável (Top 5)</h5>
+                                <div>${barsHtml}</div>
+                            </div>
+                            <div class="ata-chart-col">
+                                <h5>Cronograma Esperado (Curva de Entrega)</h5>
+                                ${lineChartSvg}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            let pctConclusao = totalMicros > 0 ? Math.round((concluidas / totalMicros) * 100) : 0;
+
+            let bottleneckText = Object.keys(bottleneckSectors).length > 0 
+                ? Object.entries(bottleneckSectors).map(([sec, count]) => `<strong>${sec}</strong> (${count} pendências)`).join(", ")
+                : "Nenhum setor com gargalo crítico identificado.";
+
+            let helpfulText = Object.keys(helpfulSectors).length > 0 
+                ? Object.entries(helpfulSectors).map(([sec, count]) => `<strong>${sec}</strong> (${count} ações resolvidas)`).join(", ")
+                : "Dados insuficientes de apoio setorial.";
+
+            let riskAgentComment = "";
+            let strategyAgentComment = "";
+
+            if(atrasadas > 0) {
+                riskAgentComment = `Foram identificadas <strong>${atrasadas} micro atividade(s) em atraso</strong> no escopo selecionado. Os gráficos acima evidenciam as áreas com maior sobrecarga. A identificação dos setores responsáveis por essas atividades visa facilitar a comunicação cruzada para destravamento do cronograma corporativo.`;
+                strategyAgentComment = `Com base nas informações operacionais e nas dependências entre os departamentos, sugere-se:<br>
+                1. <strong>Reunião de Alinhamento Setorial:</strong> Convocar os responsáveis dos setores identificados como 'Gargalos' para renegociar os prazos e remover impedimentos estruturais.<br>
+                2. <strong>Apoio dos Setores Positivos:</strong> Utilizar a expertise dos setores que estão adiantados para fortalecer ou compartilhar recursos temporariamente.<br>
+                3. <strong>Revisão de Prioridades:</strong> Classificar as micro atividades atrasadas por impacto financeiro e resolvê-las em ordem de criticidade.`;
+            } else {
+                riskAgentComment = `Excelente conformidade identificada. Não foram detectadas atividades em atraso nos planos selecionados nesta rodada de avaliação. O nível de risco operacional atual é considerado <strong>BAIXO</strong>. Os setores envolvidos estão com um ritmo satisfatório de entregas e dentro do SLA.`;
+                strategyAgentComment = `Com o cronograma totalmente em dia e forte atuação dos setores de apoio, a estratégia sugerida foca em manter a cadência de engajamento:<br>
+                1. <strong>Documentação de Boas Práticas:</strong> Padronizar os fluxos de trabalho que permitiram a entrega ágil para replicação na companhia.<br>
+                2. <strong>Antecipação Controlada:</strong> Liberar recursos de forma antecipada para as frentes mapeadas como "A Fazer", otimizando a eficiência sob menor pressão operacional.`;
+            }
+            
+            const paper = document.getElementById('ata-paper-content');
+            let dateNow = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            let timeNow = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+            let macrosListHtml = macroTasks.map(m => `<li><strong>Plano ${m.id}:</strong> ${m.name} <em>(Líder: ${m.assignee || 'Não Informado'})</em></li>`).join('');
+
+            paper.innerHTML = `
+                <div class="ata-header">
+                    <div class="ata-title">ATA DE REUNIÃO EXECUTIVA & DESEMPENHO OPERACIONAL</div>
+                    <div class="ata-subtitle">Conselho de Administração e Diretoria Executiva — Mouragro S/A</div>
+                </div>
+
+                <div class="ata-metadata-grid">
+                    <div>📅 <strong>Data de Emissão:</strong> ${dateNow} às ${timeNow}</div>
+                    <div>📊 <strong>Macros Selecionadas:</strong> ${macroTasks.length} Planos Consolidados</div>
+                    <div>📋 <strong>Total de Micro Ações:</strong> ${totalMicros} Atividades Mapeadas</div>
+                    <div>📈 <strong>Progresso Geral do Bloco:</strong> <strong style="color:var(--text-concluido); font-size:14px;">${pctConclusao}% Concluído</strong></div>
+                </div>
+
+                <div class="ata-section-title">1. Contexto Geral e Escopo</div>
+                <p class="ata-paragraph">
+                    Reúne-se de forma extraordinária a Diretoria da Mouragro para avaliar o andamento físico-financeiro e o cumprimento de prazos relativos aos seguintes planos de ação selecionados para auditoria corporativa:
+                </p>
+                <ul style="margin-left: 40px; margin-bottom: 15px; font-size:13.5px; line-height:1.6;">
+                    ${macrosListHtml}
+                </ul>
+                <p class="ata-paragraph">
+                    O objetivo desta ata é registrar formalmente a situação de cada frente de trabalho utilizando representações gráficas da carga de atividades e determinar as ações imediatas estruturadas pela auditoria para assegurar o atingimento das metas corporativas.
+                </p>
+
+                <div class="ata-section-title">2. Métricas de Performance do Escopo Global</div>
+                <div class="ata-chart-row">
+                    <div>
+                        <svg width="120" height="120" viewBox="0 0 42 42" style="transform: rotate(-90deg);">
+                            <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#e2e8f0" stroke-width="6"></circle>
+                            <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--accent-green)" stroke-width="6" stroke-dasharray="${pctConclusao} ${100 - pctConclusao}"></circle>
+                        </svg>
+                        <div style="text-align:center; font-size:11px; font-weight:bold; margin-top:5px; color:var(--text-concluido);">${pctConclusao}% Concluído</div>
+                    </div>
+                    <div>
+                        <table style="width:100%; font-size:12px;" cellpadding="5">
+                            <tr><td>🟢 <strong>Ações Concluídas:</strong></td><td align="right"><strong>${concluidas}</strong></td></tr>
+                            <tr><td>🟡 <strong>Em Execução (No Prazo):</strong></td><td align="right"><strong>${noPrazo}</strong></td></tr>
+                            <tr><td>🔴 <strong>Atraso Crítico:</strong></td><td align="right" style="color:var(--accent-red);"><strong>${atrasadas}</strong></td></tr>
+                            <tr><td>⚪ <strong>Não Iniciadas / A Fazer:</strong></td><td align="right"><strong>${afazer}</strong></td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="ata-section-title">3. Detalhamento e Saúde Individual dos Macros Atendimentos</div>
+                <p class="ata-paragraph">
+                    Abaixo encontra-se a representação gráfica que forma os planos selecionados. Este detalhamento visual evidencia o status e a carga de responsabilidade de cada ação, facilitando a identificação imediata de onde os processos estão fluindo e onde há gargalos de pessoal ou de tempo.
+                </p>
+                
+                ${macroChartsHtml}
+
+                <div class="ata-section-title">4. Parecer Técnico e Estratégico (Auditoria Módulo de IA)</div>
+                <p class="ata-paragraph">
+                    Com base no detalhamento estrutural dos gráficos acima, o sistema consolidou a situação dos setores envolvidos e processou os apontamentos abaixo para auxiliar a tomada de decisão da diretoria:
+                </p>
+                <div class="ai-agents-container">
+                    
+                    <div class="ai-agent-block">
+                        <div class="ai-agent-meta">
+                            <div class="ai-agent-avatar">📊</div>
+                            <div class="ai-agent-name">Módulo de Análise e Auditoria de Gargalos</div>
+                            <div class="ai-agent-role">Status dos Setores</div>
+                        </div>
+                        <div class="ai-agent-text">
+                            ${riskAgentComment}<br><br>
+                            ✔️ <strong>Setores com ritmo alinhado de entregas:</strong> ${helpfulText}<br><br>
+                            ⚠️ <strong>Setores que necessitam de intervenção (Gargalos):</strong> ${bottleneckText}
+                        </div>
+                    </div>
+
+                    <div class="ai-agent-block" style="border-left-color: var(--accent-green); background: #f0fdf4; border-color: #bbf7d0;">
+                        <div class="ai-agent-meta">
+                            <div class="ai-agent-avatar" style="background:var(--accent-green)">💡</div>
+                            <div class="ai-agent-name" style="color:#15803d;">Módulo de Consultoria e Estratégia Corporativa</div>
+                            <div class="ai-agent-role" style="background:#dcfce7; color:#15803d;">Diretrizes e Soluções</div>
+                        </div>
+                        <div class="ai-agent-text" style="color:#14532d;">
+                            ${strategyAgentComment}
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="ata-section-title">5. Encerramento e Assinaturas</div>
+                <p class="ata-paragraph">
+                    Nada mais havendo a tratar, deu-se por encerrada a compilação de dados e lavrou-se a presente ata, que fica registrada no sistema integrado de gestão Mouragro para acompanhamento imediato e execução das contramedidas sugeridas pelas inteligências analíticas.
+                </p>
+                
+                <div style="display:flex; justify-content: space-between; margin-top:40px; font-family:'Segoe UI', sans-serif; font-size:12px; border-top:1px dashed #cbd5e1; padding-top:20px;">
+                    <div style="text-align:center; width:45%;">__________________________________________<br><strong>Conselho de Administração / Diretoria</strong></div>
+                    <div style="text-align:center; width:45%;">__________________________________________<br><strong>Comitê de Governança Digital</strong></div>
+                </div>
+            `;
+
+            document.getElementById('report-setup-view').style.display = 'none';
+            document.getElementById('report-output-view').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
